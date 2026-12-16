@@ -1,0 +1,70 @@
+# Blueprint Render — environnement de DÉMONSTRATION (client)
+# Base PostgreSQL gratuite + service web Docker (offre gratuite, veille après inactivité).
+# Les valeurs sensibles sont à saisir dans Render (sync: false) ; ne rien committer de secret.
+
+services:
+  - type: web
+    name: vdpharma-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: VD Pharma
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: APP_LOCALE
+        value: fr
+      - key: APP_FALLBACK_LOCALE
+        value: fr
+      - key: APP_TIMEZONE
+        value: UTC
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: vdpharma-demo-db
+          property: connectionString
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: BROADCAST_CONNECTION
+        value: log
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        value: vertdistributionsarl@gmail.com
+      - key: WHATSAPP_ORDER_NUMBER
+        value: "2250777057015"
+      - key: SASPAY_ENABLED
+        value: "false"
+      - key: ADMIN_EMAIL
+        value: admin@vdpharma.local
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: Administrateur VD Pharma
+
+databases:
+  - name: vdpharma-demo-db
+    plan: free
+    region: frankfurt
+    databaseName: vdpharma
+    user: vdpharma

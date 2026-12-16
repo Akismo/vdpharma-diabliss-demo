@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VD Pharma">
+  <rect width="64" height="64" rx="14" fill="#14285B"/>
+  <path d="M0 52h64v12H0z" fill="#368B5A"/>
+  <text x="32" y="40" font-family="Georgia, 'Times New Roman', serif" font-size="23" fill="#FFFFFF" text-anchor="middle" letter-spacing="1">VD</text>
+</svg>

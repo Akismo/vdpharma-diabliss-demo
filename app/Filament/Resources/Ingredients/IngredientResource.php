@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Filament\Resources\Ingredients;
+
+use App\Filament\Concerns\ChecksPermissions;
+use App\Filament\Resources\Ingredients\Pages\CreateIngredient;
+use App\Filament\Resources\Ingredients\Pages\EditIngredient;
+use App\Filament\Resources\Ingredients\Pages\ListIngredients;
+use App\Filament\Resources\Ingredients\Schemas\IngredientForm;
+use App\Filament\Resources\Ingredients\Tables\IngredientsTable;
+use App\Models\Ingredient;
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use UnitEnum;
+
+class IngredientResource extends Resource
+{
+    use ChecksPermissions;
+
+    protected static ?string $model = Ingredient::class;
+
+    public static function permissionPrefix(): string
+    {
+        return 'content';
+    }
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBeaker;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Catalogue';
+
+    protected static ?string $navigationLabel = 'Ingrédients';
+
+    protected static ?string $modelLabel = 'ingrédient';
+
+    protected static ?string $pluralModelLabel = 'ingrédients';
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    protected static ?int $navigationSort = 2;
+
+    public static function form(Schema $schema): Schema
+    {
+        return IngredientForm::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return IngredientsTable::configure($table);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListIngredients::route('/'),
+            'create' => CreateIngredient::route('/create'),
+            'edit' => EditIngredient::route('/{record}/edit'),
+        ];
+    }
+}
