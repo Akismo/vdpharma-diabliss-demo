@@ -19,6 +19,19 @@ Site web de **Vert Distribution SARL.U** (Abidjan, Côte d’Ivoire) présentant
 | Médias immersifs | Google Flow (Veo 3.1 Lite, Nano Banana 3) — 5 vidéos + 13 illustrations intégrées au site |
 | Tests | PHPUnit 12 (`php artisan test`) |
 
+## Démo en ligne (Render — présentation client)
+
+Une **démo publique** est déployée sur Render pour montrer le rendu au client :
+
+- **URL** : https://vdpharma-demo.onrender.com
+- **Administration** : https://vdpharma-demo.onrender.com/admin (identifiants de démonstration communiqués séparément, non versionnés)
+- **Dépôt public** : https://github.com/Akismo/vdpharma-diabliss-demo
+- **Fichiers de déploiement** : `Dockerfile` (PHP 8.4 + Apache + extensions PostgreSQL/GD/Intl), `docker/entrypoint.sh` (migrations, seed initial si base vide, caches Laravel), `render.yaml` (Blue Print de référence : service web Docker + PostgreSQL gratuit), `.dockerignore`.
+- **Offre** : service web **Free** (512 Mo, mise en veille après inactivité : le premier chargement peut prendre ~50 s) + PostgreSQL **Free** (expire le **15 janvier 2027**). **Ce n’est pas un environnement de production** : SasPay est désactivé, les e-mails sont journalisés (`MAIL_MAILER=log`), les fichiers téléversés dans `public/` sont éphémères (les médias livrés sont dans l’image Docker) et la base est réinitialisée si vide au démarrage.
+- **Variables d’environnement** configurées dans Render : `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY`, `DB_CONNECTION=pgsql`, `DB_URL` (PostgreSQL Render), `SESSION_DRIVER=database`, `CACHE_STORE=database`, `QUEUE_CONNECTION=sync`, `LOG_CHANNEL=stderr`, `MAIL_MAILER=log`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SASPAY_ENABLED=false`. `APP_URL` est déduit de `RENDER_EXTERNAL_URL` au démarrage.
+- **HTTPS derrière proxy** : `bootstrap/app.php` fait confiance aux proxies (`trustProxies(at: '*')`) et `AppServiceProvider` force le schéma HTTPS en production.
+- **Mise à jour** : un `git push` sur `main` déclenche un redéploiement automatique (Render reconstruit l’image et rejoue les migrations sans réinitialiser la base).
+
 ## Démarrage local
 
 Prérequis : PHP 8.3+ avec extensions `pdo_mysql`, `gd` ou `imagick`, `mbstring`, `intl`, `zip` ; Composer 2 ; Node.js 20+ ; MySQL 8.
