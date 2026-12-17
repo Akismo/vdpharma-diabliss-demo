@@ -287,9 +287,6 @@ class PaymentManager
         if (filled($status['transaction_id'] ?? null)) {
             $updates['transaction_id'] = (string) $status['transaction_id'];
         }
-        if (filled($status['transaction_reference'] ?? null)) {
-            $updates['transaction_reference'] = (string) $status['transaction_reference'];
-        }
         if ($transactionStatus !== '') {
             $updates['transaction_status'] = $transactionStatus;
         }
@@ -303,16 +300,20 @@ class PaymentManager
         }
 
         if ($sessionStatus === 'PAID') {
-            if ($transactionStatus === 'SUCCESS') {
-                $this->markPaid($payment, 'checkout_status');
-            } elseif ($transactionStatus === 'FAILED') {
+            // Un statut de session « PAID » ne suffit jamais à confirmer le
+            // paiement : refresh() interroge systématiquement GET
+            // /payments/{transaction_id}/verify/ (montant, devise, type) dès
+            // que l'identifiant de transaction est connu. Sans identifiant de
+            // transaction, seuls les états non payés peuvent être appliqués.
+            if (filled($payment->transaction_id)) {
+                return;
+            }
+
+            if ($transactionStatus === 'FAILED') {
                 $this->markFailed($payment, 'checkout_status');
             } elseif ($transactionStatus === 'CANCELLED') {
                 $this->markCancelled($payment, 'checkout_status');
             }
-            // Si transaction_status est absent ou encore PENDING, refresh()
-            // interroge GET /payments/{transaction_id}/verify/ dès que
-            // l'identifiant de transaction est connu.
         } elseif ($sessionStatus === 'CANCELLED') {
             $this->markCancelled($payment, 'checkout_status');
         } elseif ($sessionStatus === 'EXPIRED') {
@@ -374,7 +375,7 @@ class PaymentManager
         $type = strtoupper((string) ($transaction['transaction_type'] ?? $transaction['type'] ?? ''));
         $flow = strtoupper((string) ($transaction['flow_direction'] ?? ''));
 
-        if (($flow !== '' && $flow !== 'INBOUND') || ($type !== '' && ! in_array($type, ['PAIEMENT', 'PAYMENT'], true))) {
+        if (($flow !== '' && $flow !== 'INBOUND') || ($type !== '' && ! in_array($type, ['PAIEMENT', 'PAYMENT', 'PAYIN'], true))) {
             $payment->forceFill([
                 'last_error' => 'Type de transaction inattendu : '.($type ?: $flow),
             ])->save();

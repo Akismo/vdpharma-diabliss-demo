@@ -350,7 +350,24 @@ class OnlinePaymentTest extends TestCase
                     'status' => 'PAID',
                     'transaction_id' => 'tx-return-1',
                     'transaction_status' => 'SUCCESS',
-                    'transaction_reference' => 'TXN-RET-1',
+                    'transaction_reference' => 'b1f2c3d4-5678-4e9a-9c1d-2e3f4a5b6c7d',
+                ],
+                'code' => 200,
+            ], 200),
+            self::BASE.'/payments/tx-return-1/verify/' => Http::response([
+                'success' => true,
+                'data' => [
+                    'id' => 'tx-return-1',
+                    'reference' => 'TXN-RET-1',
+                    'status' => 'SUCCESS',
+                    'transaction_type' => 'PAIEMENT',
+                    'flow_direction' => 'INBOUND',
+                    'requested_amount' => '27000.00',
+                    'net_amount' => '27000.00',
+                    'debited_amount' => '28053.00',
+                    'client_fee' => '1053.00',
+                    'currency' => 'XOF',
+                    'network' => '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
                 ],
                 'code' => 200,
             ], 200),
@@ -376,19 +393,115 @@ class OnlinePaymentTest extends TestCase
         $this->assertSame('tx-return-1', $payment->transaction_id);
         $this->assertSame('TXN-RET-1', $payment->transaction_reference);
         $this->assertSame('SUCCESS', $payment->transaction_status);
+        $this->assertSame('28053.00', $payment->charged_amount);
+        $this->assertSame('1053.00', $payment->fees_amount);
 
         // La demande de commande n'est jamais confirmée automatiquement.
         $this->assertSame(OrderLead::STATUS_NEW, $lead->status);
 
-        Http::assertSentCount(1);
+        // Le statut de session ne suffit pas : la transaction est vérifiée
+        // (montant, devise, type) avant de marquer le paiement comme payé.
+        Http::assertSentCount(2);
         Http::assertSent(fn (ClientRequest $request) => $request->method() === 'GET'
             && $request->url() === self::BASE.'/checkout-sessions/sess-123/status/'
+            && $request->hasHeader('Authorization', 'Bearer sk_test_fake_key'));
+        Http::assertSent(fn (ClientRequest $request) => $request->method() === 'GET'
+            && $request->url() === self::BASE.'/payments/tx-return-1/verify/'
             && $request->hasHeader('Authorization', 'Bearer sk_test_fake_key'));
 
         // Un second affichage d'un paiement déjà payé ne rappelle pas SasPay.
         $this->get($returnUrl)->assertOk()->assertSee('Paiement confirmé');
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
         $this->assertSame($lead->status, $lead->fresh()->status);
+    }
+
+    public function test_session_paid_with_pending_transaction_never_marks_payment_paid(): void
+    {
+        Http::fake([
+            self::BASE.'/checkout-sessions/' => Http::response($this->checkoutResponse(), 201),
+        ]);
+
+        $product = $this->enableOnlinePayment();
+        $this->post('/commandes', $this->onlinePayload($product));
+
+        $payment = Payment::query()->firstOrFail();
+        $returnUrl = '/paiement/retour/'.$payment->order_reference.'?token='.$payment->public_token;
+
+        Http::fake([
+            self::BASE.'/checkout-sessions/sess-123/status/' => Http::response([
+                'success' => true,
+                'data' => [
+                    'id' => 'sess-123',
+                    'status' => 'PAID',
+                    'transaction_id' => 'tx-check-1',
+                    'transaction_status' => 'PENDING',
+                ],
+                'code' => 200,
+            ], 200),
+            self::BASE.'/payments/tx-check-1/verify/' => Http::response([
+                'success' => true,
+                'data' => [
+                    'id' => 'tx-check-1',
+                    'reference' => 'TXN-CHECK-1',
+                    'status' => 'PENDING',
+                    'transaction_type' => 'PAIEMENT',
+                    'flow_direction' => 'INBOUND',
+                    'requested_amount' => '27000.00',
+                    'currency' => 'XOF',
+                ],
+                'code' => 200,
+            ], 200),
+        ]);
+
+        $this->get($returnUrl)->assertOk()->assertSee('Paiement en attente de confirmation');
+        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->paid_at);
+        $this->assertSame('tx-check-1', $payment->fresh()->transaction_id);
+        Http::assertSent(fn (ClientRequest $request) => $request->url() === self::BASE.'/payments/tx-check-1/verify/');
+    }
+
+    public function test_session_paid_with_mismatched_verified_amount_never_marks_payment_paid(): void
+    {
+        Http::fake([
+            self::BASE.'/checkout-sessions/' => Http::response($this->checkoutResponse(), 201),
+        ]);
+
+        $product = $this->enableOnlinePayment();
+        $this->post('/commandes', $this->onlinePayload($product));
+
+        $payment = Payment::query()->firstOrFail();
+        $returnUrl = '/paiement/retour/'.$payment->order_reference.'?token='.$payment->public_token;
+
+        Http::fake([
+            self::BASE.'/checkout-sessions/sess-123/status/' => Http::response([
+                'success' => true,
+                'data' => [
+                    'id' => 'sess-123',
+                    'status' => 'PAID',
+                    'transaction_id' => 'tx-check-2',
+                    'transaction_status' => 'SUCCESS',
+                ],
+                'code' => 200,
+            ], 200),
+            self::BASE.'/payments/tx-check-2/verify/' => Http::response([
+                'success' => true,
+                'data' => [
+                    'id' => 'tx-check-2',
+                    'reference' => 'TXN-CHECK-2',
+                    'status' => 'SUCCESS',
+                    'transaction_type' => 'PAIEMENT',
+                    'flow_direction' => 'INBOUND',
+                    'requested_amount' => '100.00',
+                    'currency' => 'XOF',
+                ],
+                'code' => 200,
+            ], 200),
+        ]);
+
+        $this->get($returnUrl)->assertOk()->assertSee('Paiement en attente de confirmation');
+        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->paid_at);
+        $this->assertStringContainsString('Montant ou devise incohérent', (string) $payment->fresh()->last_error);
     }
 
     public function test_return_page_shows_pending_status_without_marking_paid(): void

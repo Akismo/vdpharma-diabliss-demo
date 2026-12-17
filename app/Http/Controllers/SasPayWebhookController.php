@@ -129,7 +129,7 @@ class SasPayWebhookController extends Controller
      */
     protected function process(string $event, array $data, PaymentManager $payments): string
     {
-        if ($event === 'webhook.test') {
+        if (in_array($event, ['webhook.test', 'webhook.ping'], true)) {
             return PaymentWebhookLog::OUTCOME_TEST_RECEIVED;
         }
 

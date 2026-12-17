@@ -157,7 +157,21 @@ class SasPayCheckCommandTest extends TestCase
                     'status' => 'PAID',
                     'transaction_id' => 'tx-cron-1',
                     'transaction_status' => 'SUCCESS',
-                    'transaction_reference' => 'TXN-CRON-1',
+                    'transaction_reference' => 'b1f2c3d4-5678-4e9a-9c1d-2e3f4a5b6c7d',
+                ],
+                'code' => 200,
+            ], 200),
+            self::BASE.'/payments/tx-cron-1/verify/' => Http::response([
+                'success' => true,
+                'data' => [
+                    'id' => 'tx-cron-1',
+                    'reference' => 'TXN-CRON-1',
+                    'status' => 'SUCCESS',
+                    'transaction_type' => 'PAIEMENT',
+                    'flow_direction' => 'INBOUND',
+                    'requested_amount' => '13500.00',
+                    'net_amount' => '13500.00',
+                    'currency' => 'XOF',
                 ],
                 'code' => 200,
             ], 200),
@@ -169,10 +183,12 @@ class SasPayCheckCommandTest extends TestCase
 
         $payment->refresh();
         $this->assertSame(Payment::STATUS_PAID, $payment->status);
+        $this->assertSame('TXN-CRON-1', $payment->transaction_reference);
         $this->assertNotNull($payment->last_verified_at);
         $this->assertSame(OrderLead::STATUS_NEW, $lead->fresh()->status);
 
         Http::assertSent(fn (ClientRequest $request) => $request->url() === self::BASE.'/checkout-sessions/sess-cron-1/status/');
+        Http::assertSent(fn (ClientRequest $request) => $request->url() === self::BASE.'/payments/tx-cron-1/verify/');
     }
 
     public function test_verify_pending_payments_command_does_nothing_when_no_pending_payment(): void

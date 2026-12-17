@@ -165,6 +165,26 @@ class SasPayWebhookTest extends TestCase
         );
     }
 
+    public function test_webhook_accepts_payin_type_returned_by_saspay(): void
+    {
+        $payment = $this->makePendingPayment();
+        $lead = $payment->orderLead;
+
+        // Certaines charges utiles SasPay utilisent « PAYIN » (et non
+        // « PAIEMENT ») pour le champ type : elles doivent être acceptées.
+        $this->postWebhook($this->successPayload(['type' => 'PAYIN']))
+            ->assertOk()
+            ->assertJson(['received' => true]);
+
+        $payment->refresh();
+        $this->assertSame(Payment::STATUS_PAID, $payment->status);
+        $this->assertNotNull($payment->paid_at);
+        $this->assertSame('SUCCESS', $payment->transaction_status);
+        $this->assertSame('TXN-2026-0001', $payment->transaction_reference);
+        $this->assertSame(OrderLead::STATUS_NEW, $lead->fresh()->status);
+        $this->assertSame(PaymentWebhookLog::OUTCOME_PROCESSED, PaymentWebhookLog::query()->firstOrFail()->outcome);
+    }
+
     public function test_webhook_with_invalid_signature_is_rejected_and_logged(): void
     {
         $payment = $this->makePendingPayment();
@@ -328,12 +348,14 @@ class SasPayWebhookTest extends TestCase
         $payment = $this->makePendingPayment();
 
         $this->postWebhook(['event' => 'webhook.test', 'data' => ['message' => 'test']])->assertOk();
+        $this->postWebhook(['event' => 'webhook.ping', 'data' => []])->assertOk();
         $this->postWebhook(['event' => 'settlement.success', 'data' => ['id' => 'stl-1', 'status' => 'SUCCESS']])->assertOk();
         $this->postWebhook(['event' => 'transaction.created', 'data' => ['id' => 'tx-1', 'status' => 'PENDING']])->assertOk();
 
         $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
         $this->assertSame(
             [
+                PaymentWebhookLog::OUTCOME_TEST_RECEIVED,
                 PaymentWebhookLog::OUTCOME_TEST_RECEIVED,
                 PaymentWebhookLog::OUTCOME_IGNORED_EVENT,
                 PaymentWebhookLog::OUTCOME_IGNORED_EVENT,
