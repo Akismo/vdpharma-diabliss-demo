@@ -115,7 +115,7 @@ node scripts/make-placeholder.mjs   # image de remplacement si un produit n'a pa
 
 ## Paiement en ligne (SasPay)
 
-L’intégration SasPay ([docs.saspay.me](https://docs.saspay.me/)) ajoute un règlement **Mobile Money ou carte** via la page de paiement hébergée SasPay. Elle est **désactivée par défaut** (`SASPAY_ENABLED=false`) et n’apparaît que si :
+L’intégration SasPay ([docs.saspay.me](https://docs.saspay.me/)) ajoute un règlement **Mobile Money ou carte** via la page de paiement hébergée SasPay. Sur les fiches produit, le formulaire ne propose plus que **« Payer en ligne »** (les boutons « Envoyer la demande » et « Commander sur WhatsApp » ont été retirés) ; **le contact WhatsApp n’est proposé au client qu’après un paiement validé** (bouton « Confirmer la livraison via WhatsApp » sur la page de retour d’un paiement payé). Aucun autre lien WhatsApp n’est affiché sur le site public (en-tête, pied de page, accueil, contact, FAQ, utilisation, bulle flottante). L’intégration est **désactivée par défaut** (`SASPAY_ENABLED=false`) et n’apparaît que si :
 
 - `SASPAY_ENABLED=true` et `SASPAY_API_KEY` sont renseignés ;
 - le produit a un **prix confirmé** (> 0) dans la devise `SASPAY_CURRENCY` (XOF) et n’est pas en rupture ;
