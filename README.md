@@ -15,7 +15,7 @@ Site web de **Vert Distribution SARL.U** (Abidjan, Côte d’Ivoire) présentant
 | Base de données | MySQL 8 (SQLite en mémoire pour les tests) |
 | Images | Intervention Image 3 |
 | 3D | Three.js (GLTFLoader + OrbitControls), chargé à la demande |
-| Paiement en ligne | SasPay — checkout hébergé, webhooks signés (désactivé par défaut) |
+| Paiement en ligne | SasPay — checkout hébergé, webhooks signés (désactivé par défaut dans le code, actif en live sur la démo Render) |
 | Médias immersifs | Google Flow (Veo 3.1 Lite, Nano Banana 3) — 5 vidéos + 13 illustrations intégrées au site |
 | Tests | PHPUnit 12 (`php artisan test`) |
 
@@ -27,10 +27,11 @@ Une **démo publique** est déployée sur Render pour montrer le rendu au client
 - **Administration** : https://vdpharma-demo.onrender.com/admin (identifiants de démonstration communiqués séparément, non versionnés)
 - **Dépôt public** : https://github.com/Akismo/vdpharma-diabliss-demo
 - **Fichiers de déploiement** : `Dockerfile` (PHP 8.4 + Apache + extensions PostgreSQL/GD/Intl), `docker/entrypoint.sh` (migrations, seed initial si base vide, caches Laravel), `render.yaml` (Blue Print de référence : service web Docker + PostgreSQL gratuit), `.dockerignore`.
-- **Offre** : service web **Free** (512 Mo, mise en veille après inactivité : le premier chargement peut prendre ~50 s) + PostgreSQL **Free** (expire le **15 janvier 2027**). **Ce n’est pas un environnement de production** : SasPay est désactivé, les e-mails sont journalisés (`MAIL_MAILER=log`), les fichiers téléversés dans `public/` sont éphémères (les médias livrés sont dans l’image Docker) et la base est réinitialisée si vide au démarrage.
-- **Variables d’environnement** configurées dans Render : `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY`, `DB_CONNECTION=pgsql`, `DB_URL` (PostgreSQL Render), `SESSION_DRIVER=database`, `CACHE_STORE=database`, `QUEUE_CONNECTION=sync`, `LOG_CHANNEL=stderr`, `MAIL_MAILER=log`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SASPAY_ENABLED=false`. `APP_URL` est déduit de `RENDER_EXTERNAL_URL` au démarrage.
+- **Offre** : service web **Free** (512 Mo, mise en veille après inactivité : le premier chargement peut prendre ~50 s) + PostgreSQL **Free** (expire le **15 janvier 2027**). **Ce n’est pas un environnement de production** : les e-mails sont journalisés (`MAIL_MAILER=log`), les fichiers téléversés dans `public/` sont éphémères (les médias livrés sont dans l’image Docker), la base est réinitialisée si vide au démarrage, il n’y a ni cron ni sauvegarde.
+- **Paiement en ligne SasPay (live)** : activé sur la démo le 17/12/2026 avec le compte marchand SasPay « Diabliss » (mode LIVE) — **de vrais paiements Mobile Money/carte peuvent être encaissés**. `SASPAY_ENABLED=true`, `SASPAY_ENVIRONMENT=live`, `SASPAY_API_KEY` (clé live scope Encaissement) et `SASPAY_WEBHOOK_SECRET` sont configurés uniquement dans les variables d’environnement Render (non versionnés). Webhook actif : `https://vdpharma-demo.onrender.com/webhooks/saspay`. Les prix (13 500 / 7 500 XOF) et les CGV publiées sur la démo sont des valeurs de démonstration à faire valider par la société avant production. Voir `docs/SASPAY.md`.
+- **Variables d’environnement** configurées dans Render : `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY`, `DB_CONNECTION=pgsql`, `DB_URL` (PostgreSQL Render), `SESSION_DRIVER=database`, `CACHE_STORE=database`, `QUEUE_CONNECTION=sync`, `LOG_CHANNEL=stderr`, `MAIL_MAILER=log`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SASPAY_ENABLED`, `SASPAY_ENVIRONMENT`, `SASPAY_API_KEY`, `SASPAY_WEBHOOK_SECRET`. `APP_URL` est déduit de `RENDER_EXTERNAL_URL` au démarrage.
 - **HTTPS derrière proxy** : `bootstrap/app.php` fait confiance aux proxies (`trustProxies(at: '*')`) et `AppServiceProvider` force le schéma HTTPS en production.
-- **Mise à jour** : un `git push` sur `main` déclenche un redéploiement automatique (Render reconstruit l’image et rejoue les migrations sans réinitialiser la base).
+- **Mise à jour** : après un `git push` sur `main`, déclencher « Manual Deploy → Deploy latest commit » dans Render si le redéploiement automatique n’est pas relié au dépôt public (Render reconstruit l’image et rejoue les migrations sans réinitialiser la base).
 
 ## Démarrage local
 
@@ -211,10 +212,10 @@ Les résultats réels figurent dans `BUILD_STATUS.md`.
 
 ## Limites connues
 
-- Les prix (13 500 XOF / 7 500 XOF évoqués dans le kit) ne sont pas confirmés : affichage « Prix à confirmer ».
+- Les prix (13 500 XOF / 7 500 XOF évoqués dans le kit) restent **à confirmer par écrit par la société** : ils sont affichés « Prix à confirmer » sur une base neuve et ont été confirmés uniquement dans la base de la démo Render pour permettre le paiement en ligne.
 - La face arrière de la boîte de 200 g n’a pas été fournie : son tableau nutritionnel est masqué et signalé.
-- Les conditions générales de vente sont un brouillon non validé et ne sont pas publiées ; **le paiement en ligne SasPay reste donc masqué** tant qu’elles ne sont pas publiées et que les prix ne sont pas confirmés.
-- SasPay : aucun compte marchand, clé API ou secret de webhook n’a été fourni ; l’intégration est testée avec des réponses HTTP simulées et n’a **jamais été exécutée contre l’API réelle** (sandbox ou live). Le paiement en ligne est désactivé par défaut (`SASPAY_ENABLED=false`). Voir `docs/SASPAY.md` § 9.
+- Les conditions générales de vente sont un brouillon dans les seeders (non publié sur une base neuve). Sur la démo Render, elles ont été nettoyées et publiées pour activer SasPay ; **leur relecture juridique et leur validation par la société restent requises avant production** (mentions légales à compléter).
+- SasPay : le compte marchand « Diabliss » est actif en LIVE et la démo Render encaisse de vrais paiements (clé et secret uniquement dans Render). Ont été vérifiés en live : `saspay:check`, réseaux CI/frais, webhook `webhook.ping` signé, session de checkout créée/annulée. **Aucun paiement réel complet n’a encore été exécuté** ; la démo gratuite n’a pas de cron. Le code reste désactivé par défaut (`SASPAY_ENABLED=false`). Voir `docs/SASPAY.md` § 9.
 - Le logo officiel de Vert Distribution n’a pas été fourni : monogramme « VD » provisoire.
 - Aucun modèle 3D validé (`.glb`) n’est disponible : la visionneuse Three.js reste masquée ; les aperçus 3D diffusés sont des **vidéos générées par IA** à partir des photos réelles (mention « IA » retirée de l’interface publique à la demande du client).
 - Les vidéos et illustrations d’ambiance sont **générées par IA** (personnes fictives) : l’emballage reconstitué peut présenter de légères différences de mentions par rapport à l’étiquette physique ; elles ne remplacent pas les photos réelles pour l’étiquetage. Validation de la société requise avant production (`docs/A_CONFIRMER.md` § 8). Les crédits Google Flow sont épuisés pour la journée du 16/12 (50/50 utilisés) ; les originaux sont conservés dans `source-media/flow/`.

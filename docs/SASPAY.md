@@ -2,7 +2,9 @@
 
 > Documentation officielle : <https://docs.saspay.me/> · Spécification OpenAPI : <https://docs.saspay.me/api-reference/openapi.json> · Tableau de bord : <https://app.saspay.me>
 >
-> **État : intégration complète dans le code et testée automatiquement (HTTP simulé). Aucun paiement réel ni sandbox n’a été exécuté** faute de clé API marchand. Le paiement en ligne est **désactivé par défaut** (`SASPAY_ENABLED=false`) et reste invisible tant que les conditions ci-dessous ne sont pas réunies.
+> **État (17/12/2026) : intégration active en LIVE sur la démo Render** (<https://vdpharma-demo.onrender.com>) avec le compte marchand SasPay « Diabliss » (KYC vérifié, mode LIVE). La clé API live (scope Encaissement/PAYIN, nommée « Site VD Pharma — Diabliss ») et le secret de signature du webhook sont stockés **uniquement dans les variables d’environnement Render** (jamais dans le dépôt). Le code reste **désactivé par défaut** (`SASPAY_ENABLED=false` dans `.env.example`) et le paiement reste invisible tant que les conditions ci-dessous ne sont pas réunies.
+>
+> **Vérifié en live le 17/12/2026** : `php artisan saspay:check` (API joignable, réseaux CI et frais réels), webhook actif sur `https://vdpharma-demo.onrender.com/webhooks/saspay` avec `webhook.ping` reçu et signature HMAC validée, session de checkout réelle créée puis annulée via l’API (aucun débit). **Aucun paiement réel n’a été effectué** : le premier paiement live d’un petit montant reste à faire avec l’accord du marchand.
 
 ## 1. Principe
 
@@ -12,7 +14,7 @@ Le site propose, **en plus** de la demande de commande gratuite et de WhatsApp, 
 2. Le serveur crée une **demande de commande** (`order_leads`, statut `new`) et un **paiement** (`payments`, statut `pending`).
 3. Le serveur appelle **`POST /checkout-sessions/`** (checkout hébergé SasPay) avec le montant calculé côté serveur (prix du produit × quantité), l’e-mail, le nom, le téléphone et l’URL de retour.
 4. Le visiteur est redirigé vers `checkout_url` (page SasPay : `pay.saspay.me` en production, `sandbox-checkout.saspay.me` en sandbox). **Aucune donnée bancaire n’est saisie sur le site.**
-5. SasPay redirige le navigateur vers `/paiement/retour/{référence}?token=…` après un paiement réussi. **Cette redirection ne prouve rien** : la page interroge `GET /checkout-sessions/{id}/status/`, puis `GET /payments/{transaction_id}/verify/` si nécessaire.
+5. SasPay redirige le navigateur vers `/paiement/retour/{référence}?token=…` après un paiement réussi. **Cette redirection ne prouve rien** : la page interroge `GET /checkout-sessions/{id}/status/`, puis **systématiquement** `GET /payments/{transaction_id}/verify/` dès qu’une transaction est associée. Un statut de session `PAID` ne suffit jamais à marquer le paiement payé : seules la transaction vérifiée `SUCCESS` (avec montant et devise conformes) ou un webhook signé `SUCCESS` le permettent.
 6. Les **webhooks signés** (`transaction.success`, `transaction.failed`, `transaction.cancelled`) mettent à jour le paiement en temps réel. Un paiement encore en attente est aussi revérifié toutes les 5 minutes par la commande planifiée `payments:verify-pending`.
 7. **Un paiement confirmé ne change jamais le statut de la demande de commande** : elle reste « Nouvelle » dans l’administration tant qu’un conseiller ne l’a pas traitée (confirmation de la livraison). Un e-mail « Paiement confirmé — commande … » est envoyé à l’adresse de notification des commandes.
 
@@ -56,6 +58,14 @@ Une requête `POST /commandes` avec `payment_method=online` est refusée (erreur
    - événements à abonner : `transaction.success`, `transaction.failed`, `transaction.cancelled` (optionnel : `webhook.test`) ;
    - copier immédiatement le **secret de signature** affiché une seule fois dans `SASPAY_WEBHOOK_SECRET`.
 4. Compléter dans `/admin` : prix et disponibilité des produits, relecture/validation et publication des CGV (elles contiennent désormais une clause « Paiement en ligne via SasPay » à valider), e-mail de notification des commandes.
+
+**Branchement live réalisé sur la démo Render (17/12/2026)** :
+
+- Clé API live « Site VD Pharma — Diabliss », scope **Encaissement** (`PAYIN`) — stockée dans Render (`SASPAY_API_KEY`, non versionnée). La clé historique « Sans nom » (scope BOTH) n’est pas utilisée par ce site et n’a pas été révoquée.
+- Webhook « Site VD Pharma — Diabliss (démo) » : URL `https://vdpharma-demo.onrender.com/webhooks/saspay`, secret de signature choisi par le marchand (stocké dans Render `SASPAY_WEBHOOK_SECRET`, non versionné). Événements abonnés automatiquement par le tableau de bord : `transaction.created`, `transaction.success`, `transaction.failed`, `transaction.cancelled`. Le ping de validation SasPay (`webhook.ping`) est reçu avec une signature valide (visible dans `/admin > Réglages > Webhooks SasPay`).
+- Variables Render : `SASPAY_ENABLED=true`, `SASPAY_ENVIRONMENT=live`, `SASPAY_API_KEY`, `SASPAY_WEBHOOK_SECRET` (XOF / CI par défaut, `SASPAY_FEE_CHARGE_MODE` vide → mode du compte, ADD_ON).
+- Données de la démo : prix confirmés (13 500 XOF le 500 g, 7 500 XOF le 200 g, disponibilité « Disponible ») et CGV publiées après retrait des mentions de brouillon — **à faire valider par écrit par la société avant la production** (voir `docs/A_CONFIRMER.md` § 7).
+- Compte marchand : frais payin par défaut **Ajoutés (add-on)** ; réseaux CI retournés par `GET /pricing/my-rates/` : `djamo_ci` (3,5 %), `mtn_ci`, `moov_ci`, `orange_ci` (OTP pré-paiement requis), `wave_ci` (3,9 %), tous disponibles en payin. La page hébergée live est servie sur `checkout.saspay.me` (le domaine `pay.saspay.me` cité dans les exemples de l’OpenAPI n’est qu’un exemple).
 
 ### 3.3 Vérification
 
@@ -101,7 +111,7 @@ La commande affiche : activation, environnement, URL de base, présence de la cl
 | Statut local | Signification | Passage |
 | --- | --- | --- |
 | `pending` | Session de checkout créée, paiement pas encore confirmé. | Création de session réussie (ou relance). |
-| `paid` | Paiement confirmé et vérifié (statut final). | Session `PAID` + transaction `SUCCESS`, ou `verify` `SUCCESS`, ou webhook signé `SUCCESS` avec montant et devise conformes. |
+| `paid` | Paiement confirmé et vérifié (statut final). | `GET /payments/{id}/verify/` `SUCCESS` (déclenché dès que la session est `PAID` ou qu’un `transaction_id` est connu) ou webhook signé `transaction.success` avec montant et devise conformes. Un statut de session `PAID` seul ne suffit jamais. |
 | `failed` | Paiement refusé/échoué. | Transaction `FAILED` (verify ou webhook) ou session `PAID` avec transaction `FAILED`. |
 | `cancelled` | Session annulée. | Session `CANCELLED` ou transaction `CANCELLED`. |
 | `expired` | Session expirée. | Session `EXPIRED`. |
@@ -121,8 +131,8 @@ La commande affiche : activation, environnement, URL de base, présence de la cl
 - **Webhook** : horodatage `X-Webhook-Timestamp` rejeté au-delà de 300 secondes ; signature `X-Webhook-Signature = HMAC-SHA256(secret, "{timestamp}.{corps brut}")` recalculée sur le corps brut et comparée avec `hash_equals`. Secret absent → `403`. Toute tentative est journalisée dans `payment_webhook_logs` (signature valide ou non, résultat, message), visible dans `/admin > Réglages > Webhooks SasPay` (admin uniquement). Le contenu brut n’est conservé que pour les requêtes correctement signées.
 - **Idempotence** : le paiement payé n’est jamais repassé à un autre état ; les mises à jour de statut final utilisent une transaction et un verrou de ligne (`lockForUpdate`). `POST /checkout-sessions/` ne prend pas en charge `Idempotency-Key` chez SasPay : chaque clic « Payer en ligne » crée une nouvelle demande ; un paiement payé ne peut pas être réinitialisé (`initiate()` retourne le paiement payé).
 - **URL de checkout** : seule une URL `https://` non vide avec identifiant de session est acceptée pour la redirection ; sinon le paiement passe en `init_failed`.
-- **Redirection de retour non fiable** : le statut est toujours revérifié auprès de l’API ; un paiement `PENDING` n’est jamais affiché comme payé.
-- **Webhooks non rapprochés** : un webhook de checkout hébergé contient l’identifiant de transaction mais pas l’identifiant de session. Si le client n’est pas encore revenu sur le site, le webhook est journalisé `unmatched_transaction` (réponse `200` pour ne pas déclencher de retries inutiles) puis rapproché au prochain contrôle de statut (page de retour ou `payments:verify-pending`). Aucun rapprochement approximatif par montant n’est fait. Si la référence de transaction est déjà connue, le rapprochement se fait par référence.
+- **Redirection de retour non fiable** : le statut est toujours revérifié auprès de l’API ; un paiement `PENDING` n’est jamais affiché comme payé. Un statut de session `PAID` déclenche toujours la vérification de la transaction (`GET /payments/{id}/verify/`) avant tout passage à `paid` : montant (`requested_amount`), devise et type (`PAIEMENT`, `PAYMENT` ou `PAYIN`) sont contrôlés. Si la vérification échoue ou reste `PENDING`, le paiement reste en attente.
+- **Webhooks non rapprochés** : un webhook de checkout hébergé contient l’identifiant de transaction mais pas l’identifiant de session. Si le client n’est pas encore revenu sur le site, le webhook est journalisé `unmatched_transaction` (réponse `200` pour ne pas déclencher de retries inutiles) puis rapproché au prochain contrôle de statut (page de retour ou `payments:verify-pending`). Aucun rapprochement approximatif par montant n’est fait. Si la référence de transaction est déjà connue, le rapprochement se fait par référence. Les types `PAIEMENT` et `PAYIN` (selon la charge utile) sont acceptés ; `RETRAIT`/`OUTBOUND` sont ignorés. `webhook.ping` (validation à la création du webhook) et `webhook.test` sont acquittés et journalisés comme tests valides. **La démo Render gratuite n’a pas de cron** : si le client ferme son navigateur sans revenir sur la page de retour, le rapprochement n’a lieu qu’en ouvrant la page de retour (lien de suivi) ou via l’action « Vérifier » dans `/admin > Paiements en ligne` ; la production doit activer `schedule:run`.
 - **Limitation de fréquence** : `orders` 5/min + 30/jour par IP, `payments` (relance) 6/min + 30/jour, `webhooks` 300/min.
 - **Journal d’activité** : les webhooks et paiements ne passent pas par `LogsActivity` (réservé aux modifications faites dans l’administration) ; ils ont leurs propres traces (`payments`, `payment_webhook_logs`, logs applicatifs sans secrets).
 
@@ -135,6 +145,13 @@ La commande affiche : activation, environnement, URL de base, présence de la cl
 5. Vérifier la page de retour (payé / en attente / expiré), l’apparition dans `/admin > Commandes > Paiements en ligne`, l’export CSV des demandes, puis déclencher `webhook.test` depuis le tableau de bord SasPay et vérifier `/admin > Réglages > Webhooks SasPay`.
 
 > 💡 **Erreur locale `cURL error 60` (SSL certificate)** sous Windows : PHP CLI n’a pas de bundle de certificats configuré (`curl.cainfo` / `openssl.cafile` vides dans `php.ini`). Télécharger `cacert.pem` (curl.se) et renseigner `curl.cainfo` et `openssl.cafile` dans `php.ini`, puis redémarrer le serveur. Ne jamais désactiver la vérification SSL.
+
+### 7.1 Vérifications live effectuées le 17/12/2026 (démo Render)
+
+- `php artisan saspay:check` avec la clé live (bundle CA passé via `-d curl.cainfo=… -d openssl.cafile=…`) : `GET /countries/` → 202 entrées ; `GET /pricing/my-rates/` → réseaux CI listés avec frais et OTP (voir § 3.2) ; `GET /pricing/my-rates/` et `POST /checkout-sessions/` répondent avec l’enveloppe `{success, data, code}`.
+- Webhook créé dans le tableau de bord SasPay avec validation immédiate de l’URL : SasPay a envoyé `webhook.ping`, reçu par l’application Render, signature HMAC valide, journalisé dans `/admin > Réglages > Webhooks SasPay` (puis traité comme événement de test valide après le déploiement `1f30a54`).
+- Appel direct `POST /checkout-sessions/` (montant test 200 XOF) → session `PENDING` avec `checkout_url` sur `https://checkout.saspay.me/...`, puis `POST /checkout-sessions/{id}/cancel/` → `CANCELLED` (aucun débit). Un montant inférieur au minimum (100 XOF) renvoie bien `400` avec `{"success":false,"error":{"amount":["Le montant minimum est de 200 XOF."]}}`, format d’erreur géré par le client.
+- Parcours réel depuis le site Render (formulaire « Payer en ligne »), test de fumée du 17/12/2026 : demande + paiement créés (`VD-261217-KOXH`, Diabliss 500 g × 1, 13 500 XOF), redirection vers la page hébergée `checkout.saspay.me` (13 500 XOF + 527 XOF de frais = 14 027 XOF ; MTN MoMo CI, Orange Money CI, Moov Money CI, Wave CI, Djamo, Crypto/Stablecoin proposés), session annulée via l’API, retour sur la page de paiement → « Session de paiement annulée », paiement « Annulé » (environnement Production) dans `/admin > Paiements en ligne`, demande restée « Nouvelle ». Aucun débit effectué.
 
 ## 8. Dépannage
 
@@ -149,29 +166,32 @@ La commande affiche : activation, environnement, URL de base, présence de la cl
 
 ## 9. Ce qui a été vérifié — et ce qui ne l’a pas été
 
-**Vérifié automatiquement (37 tests, HTTP simulé avec `Http::fake`) :**
+**Vérifié automatiquement (suite complète : 89 tests, 662 assertions ; dont les tests SasPay avec HTTP simulé via `Http::fake`) :**
 
 - affichage conditionnel du paiement (désactivé, prix en attente, CGV non publiées, rupture) et refus serveur sinon ;
 - création de la demande + paiement, calcul serveur du montant (ex. 2 × 13 500 = `"27000.00"`), contenu exact de la requête `POST /checkout-sessions/`, en-tête `Authorization: Bearer sk_test_…`, redirection vers `checkout_url` ;
 - validation e-mail / CGV / consentement, e-mail invalide ;
 - échec d’initiation (422) ou réponse avec URL de checkout non `https://` : demande conservée, paiement `init_failed`, page de réception avec message et WhatsApp, clé API jamais exposée ;
-- page de retour : jeton obligatoire, paiement `PAID` + `SUCCESS`, vérification complémentaire via `/payments/{id}/verify/` (montants, réseau), statut `PENDING`, session `EXPIRED` + relance (même paiement, `attempts = 2`), refus si jeton invalide ou paiement déjà payé, refus si le paiement en ligne n’est plus disponible ;
-- webhooks : signature valide → `paid` (une seule fois, `paid_at` inchangé au doublon), montant/devise incohérents refusés, `transaction.failed` → `failed`, type `RETRAIT` ignoré, transaction inconnue journalisée sans toucher aux paiements, rapprochement par référence, signature invalide / horodatage hors tolérance / secret absent / charge utile invalide rejetés, `webhook.test` et événements non liés acquittés, route non bloquée par CSRF ;
+- page de retour : jeton obligatoire ; **statut de session `PAID` seul jamais suffisant** — la transaction est toujours vérifiée via `/payments/{id}/verify/` ; montant incohérent ou transaction encore `PENDING` → paiement laissé en attente ; vérification `SUCCESS` (montants net/débité/frais, réseau) → payé ; session `EXPIRED` + relance (même paiement, `attempts = 2`) ; refus si jeton invalide, paiement déjà payé ou paiement en ligne devenu indisponible ;
+- webhooks : signature valide → `paid` (une seule fois, `paid_at` inchangé au doublon), type `PAYIN` accepté, montant/devise incohérents refusés, `transaction.failed` → `failed`, type `RETRAIT` ignoré, transaction inconnue journalisée sans toucher aux paiements, rapprochement par référence, signature invalide / horodatage hors tolérance / secret absent / charge utile invalide rejetés, `webhook.test`, `webhook.ping` et événements non liés acquittés, route non bloquée par CSRF ;
 - **`order_leads.status` reste `new` dans tous les cas** ;
 - administration : rôles `admin` et `orders` autorisés, `editor` interdit, ressource paiements en lecture seule, journal des webhooks réservé à l’admin ;
-- commandes `saspay:check` (succès, clé absente, erreur API) et `payments:verify-pending`.
+- commandes `saspay:check` (succès, clé absente, erreur API) et `payments:verify-pending` (vérifie la transaction avant de confirmer).
 
-**Vérifié manuellement :**
+**Vérifié manuellement (live, 17/12/2026) :**
 
-- `GET https://sandbox-api.saspay.me/api/v1/countries/` répond `200` avec l’enveloppe `{success: true, data: […]}` (appel public effectué depuis PowerShell) ; `POST /checkout-sessions/` sans clé répond `401`, ce qui confirme l’URL de base.
-- Interface « Payer en ligne » activée temporairement en local : rendu à 390 px sans débordement horizontal, total mis à jour par le script (27 000 → 40 500 XOF), puis configuration et base remises à l’état par défaut (paiement masqué).
+- `php artisan saspay:check` avec la clé live : API joignable (`GET /countries/` 202 entrées), réseaux CI et frais réels, avertissement attendu sur `APP_URL=http://localhost:8000` en local (sur Render, `APP_URL` est l’URL HTTPS publique) ;
+- webhook live actif sur la démo Render, `webhook.ping` reçu avec signature valide ;
+- session de checkout live créée puis annulée via l’API (montant test 200 XOF, page hébergée `checkout.saspay.me`), réponse « montant minimum 200 XOF » correctement extraite pour un montant inférieur ;
+- interface « Payer en ligne » activée sur la démo Render : bouton affiché sur les deux fiches produit, CGV publiées, prix 13 500 / 7 500 XOF ;
+- rendu local antérieur à 390 px sans débordement horizontal, total recalculé par le script (27 000 → 40 500 XOF).
 
-**Non vérifié (à faire avec les accès marchand) :**
+**Non vérifié :**
 
-- aucun paiement sandbox réel avec une clé `sk_test_…` (création de session, page hébergée, paiement, `verify`) ;
-- aucune réception de webhook réel depuis SasPay (signature vérifiée uniquement via des requêtes signées localement) ;
-- aucun paiement live ; aucun test des réseaux ivoiriens réels (Orange Money CI avec OTP pré-paiement, MTN MoMo CI, Moov Money CI, Wave CI, carte) ni des frais réels (`GET /pricing/my-rates/` non appelé avec une clé) ;
-- `php artisan saspay:check` en ligne n’a pas abouti depuis PHP CLI sur la machine de développement à cause de `cURL error 60` (bundle CA local absent, voir § 7) — le code client et les appels simulés sont testés, la connectivité HTTPS réelle est à confirmer sur le serveur de production.
+- aucun **paiement réel complet** (débit Mobile Money/carte, `transaction.success` reçu après un vrai règlement, passage à `paid` avec montant vérifié) : à faire avec l’accord du marchand pour un petit montant (par ex. 200 XOF) puis vérification dans le tableau de bord SasPay et `/admin > Paiements en ligne` ;
+- aucun test sandbox avec une clé `sk_test_…` (le compte marchand fourni est en mode LIVE uniquement) ;
+- pas de test réel des parcours Orange Money CI (OTP), MTN MoMo CI, Moov Money CI, Wave CI ou carte, ni de remboursement ;
+- la démo Render gratuite n’a pas de cron : la revérification automatique `payments:verify-pending` n’y tourne pas (page de retour ou action « Vérifier » dans l’admin).
 
 ## 10. Choix et limites
 
