@@ -42,19 +42,19 @@ class FaqSeeder extends Seeder
             ],
             [
                 'question' => 'Où acheter Diabliss à Abidjan ?',
-                'answer' => 'Diabliss est distribué par Vert Distribution SARL.U à Abidjan. Vous pouvez nous écrire sur WhatsApp au +225 07 77 05 70 15 ou utiliser le formulaire de demande de commande du site. Un conseiller confirme ensuite la disponibilité, le prix et les modalités de livraison.',
+                'answer' => 'Diabliss est distribué par Vert Distribution SARL.U à Abidjan. Vous pouvez régler votre commande en ligne sur la fiche produit lorsque le paiement en ligne est proposé, ou nous écrire via le formulaire de contact du site. Un conseiller confirme ensuite la disponibilité, le prix et les modalités de livraison.',
                 'category' => 'commande',
                 'sort_order' => 6,
             ],
             [
                 'question' => 'Quel est le prix de Diabliss ?',
-                'answer' => 'Le prix est affiché sur la fiche produit lorsqu’il est confirmé ; sinon, il est communiqué par notre service commandes, par WhatsApp ou par téléphone. Il peut varier selon le format choisi et les conditions de livraison. Lorsque le prix est confirmé, un paiement en ligne via SasPay peut être proposé sur la fiche produit.',
+                'answer' => 'Le prix est affiché sur la fiche produit lorsqu’il est confirmé ; sinon, il est communiqué par notre service commandes, par téléphone ou via le formulaire de contact. Il peut varier selon le format choisi et les conditions de livraison. Lorsque le prix est confirmé, un paiement en ligne via SasPay peut être proposé sur la fiche produit.',
                 'category' => 'commande',
                 'sort_order' => 7,
             ],
             [
                 'question' => 'Comment se passe une commande ?',
-                'answer' => 'Vous envoyez votre demande via WhatsApp ou le formulaire du site, ou vous réglez en ligne via SasPay lorsque l’option est proposée sur la fiche produit. Nous vous recontactons pour confirmer le produit, la quantité et les modalités de livraison. La commande n’est considérée comme confirmée qu’après cet échange avec un conseiller, même en cas de paiement en ligne.',
+                'answer' => 'Vous réglez votre commande en ligne via SasPay sur la fiche produit lorsque l’option est proposée, ou vous nous écrivez via le formulaire de contact. Nous vous recontactons pour confirmer le produit, la quantité et les modalités de livraison. La commande n’est considérée comme confirmée qu’après cet échange avec un conseiller, même en cas de paiement en ligne.',
                 'category' => 'commande',
                 'sort_order' => 8,
             ],

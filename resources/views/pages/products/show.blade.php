@@ -126,7 +126,7 @@
                 </div>
             </dl>
 
-            <div class="buy-box" data-wa-root>
+            <div class="buy-box">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
                     @if ($product->price_is_pending)
                         <span class="price__pending">Prix à confirmer</span>
@@ -138,16 +138,12 @@
                     <span class="chip chip--{{ $product->availability_tone }}">{{ $product->availability_label }}</span>
                 </div>
 
-                <p class="small" style="margin:0;">
-                    @if ($onlinePaymentAvailable)
-                        Vous pouvez régler votre commande en ligne via SasPay, ou envoyer une simple demande
-                        sans paiement. Un conseiller vous contacte ensuite pour confirmer la livraison avant
-                        toute expédition.
-                    @else
-                        La commande est une demande : un conseiller confirme le prix, la disponibilité
-                        et la livraison avant toute expédition.
-                    @endif
-                </p>
+                @if ($onlinePaymentAvailable)
+                    <p class="small" style="margin:0;">
+                        Réglez votre commande en ligne via SasPay. Un conseiller vous contacte ensuite pour
+                        confirmer la livraison avant toute expédition.
+                    </p>
+                @endif
 
                 @if ($onlinePaymentAvailable)
                     <div class="pay-online">
@@ -170,57 +166,55 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('orders.store') }}" class="stack" style="--stack-gap:.8rem;">
-                    @csrf
-                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+                @if ($onlinePaymentAvailable)
+                    <form method="POST" action="{{ route('orders.store') }}" class="stack" style="--stack-gap:.8rem;">
+                        @csrf
+                        <input type="hidden" name="product_id" value="{{ $product->id }}">
 
-                    @error('payment_method')
-                        <div class="form-alert form-alert--error" role="alert">{{ $message }}</div>
-                    @enderror
+                        @error('payment_method')
+                            <div class="form-alert form-alert--error" role="alert">{{ $message }}</div>
+                        @enderror
 
-                    <div class="form-grid">
-                        <div class="form-field">
-                            <label class="form-label" for="customer_name">Nom <span class="req" aria-hidden="true">*</span></label>
-                            <input class="form-input" id="customer_name" name="customer_name" type="text" autocomplete="name" required value="{{ old('customer_name') }}">
-                            @error('customer_name') <span class="form-error">{{ $message }}</span> @enderror
-                        </div>
-                        <div class="form-field">
-                            <label class="form-label" for="phone">Téléphone / WhatsApp <span class="req" aria-hidden="true">*</span></label>
-                            <input class="form-input" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="{{ old('phone') }}" placeholder="+225 ...">
-                            @error('phone') <span class="form-error">{{ $message }}</span> @enderror
-                        </div>
-                        @if ($onlinePaymentAvailable)
+                        <div class="form-grid">
                             <div class="form-field">
-                                <label class="form-label" for="email">E-mail</label>
-                                <input class="form-input" id="email" name="email" type="email" inputmode="email" autocomplete="email" value="{{ old('email') }}" placeholder="vous@exemple.com" aria-describedby="email-hint">
-                                <span class="form-hint" id="email-hint">Requis pour le paiement en ligne, facultatif pour une simple demande.</span>
+                                <label class="form-label" for="customer_name">Nom <span class="req" aria-hidden="true">*</span></label>
+                                <input class="form-input" id="customer_name" name="customer_name" type="text" autocomplete="name" required value="{{ old('customer_name') }}">
+                                @error('customer_name') <span class="form-error">{{ $message }}</span> @enderror
+                            </div>
+                            <div class="form-field">
+                                <label class="form-label" for="phone">Téléphone <span class="req" aria-hidden="true">*</span></label>
+                                <input class="form-input" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="{{ old('phone') }}" placeholder="+225 ...">
+                                @error('phone') <span class="form-error">{{ $message }}</span> @enderror
+                            </div>
+                            <div class="form-field">
+                                <label class="form-label" for="email">E-mail <span class="req" aria-hidden="true">*</span></label>
+                                <input class="form-input" id="email" name="email" type="email" inputmode="email" autocomplete="email" required value="{{ old('email') }}" placeholder="vous@exemple.com" aria-describedby="email-hint">
+                                <span class="form-hint" id="email-hint">Requis pour le paiement en ligne et la confirmation de la commande.</span>
                                 @error('email') <span class="form-error">{{ $message }}</span> @enderror
                             </div>
-                        @endif
-                        <div class="form-field">
-                            <label class="form-label" for="commune">Commune</label>
-                            <input class="form-input" id="commune" name="commune" type="text" value="{{ old('commune') }}" placeholder="Cocody, Yopougon…" data-wa-field="commune">
-                            @error('commune') <span class="form-error">{{ $message }}</span> @enderror
-                        </div>
-                        <div class="form-field">
-                            <label class="form-label" for="quantity">Quantité <span class="req" aria-hidden="true">*</span></label>
-                            <div class="quantity" data-quantity>
-                                <div class="quantity__control">
-                                    <button type="button" data-qty-step="-1" aria-label="Diminuer la quantité">−</button>
-                                    <input id="quantity" name="quantity" type="number" min="1" max="50" value="{{ old('quantity', $quantity) }}" data-wa-field="quantity" data-unit-price="{{ $product->price_amount }}" data-currency="{{ $product->currency }}" data-pay-quantity required>
-                                    <button type="button" data-qty-step="1" aria-label="Augmenter la quantité">+</button>
-                                </div>
+                            <div class="form-field">
+                                <label class="form-label" for="commune">Commune</label>
+                                <input class="form-input" id="commune" name="commune" type="text" value="{{ old('commune') }}" placeholder="Cocody, Yopougon…">
+                                @error('commune') <span class="form-error">{{ $message }}</span> @enderror
                             </div>
-                            @error('quantity') <span class="form-error">{{ $message }}</span> @enderror
+                            <div class="form-field">
+                                <label class="form-label" for="quantity">Quantité <span class="req" aria-hidden="true">*</span></label>
+                                <div class="quantity" data-quantity>
+                                    <div class="quantity__control">
+                                        <button type="button" data-qty-step="-1" aria-label="Diminuer la quantité">−</button>
+                                        <input id="quantity" name="quantity" type="number" min="1" max="50" value="{{ old('quantity', $quantity) }}" data-unit-price="{{ $product->price_amount }}" data-currency="{{ $product->currency }}" data-pay-quantity required>
+                                        <button type="button" data-qty-step="1" aria-label="Augmenter la quantité">+</button>
+                                    </div>
+                                </div>
+                                @error('quantity') <span class="form-error">{{ $message }}</span> @enderror
+                            </div>
+                            <div class="form-field form-field--full">
+                                <label class="form-label" for="message">Précisions (facultatif)</label>
+                                <textarea class="form-textarea" id="message" name="message" rows="3" placeholder="Quartier, repère, horaire de livraison…">{{ old('message') }}</textarea>
+                                @error('message') <span class="form-error">{{ $message }}</span> @enderror
+                            </div>
                         </div>
-                        <div class="form-field form-field--full">
-                            <label class="form-label" for="message">Précisions (facultatif)</label>
-                            <textarea class="form-textarea" id="message" name="message" rows="3" placeholder="Quartier, repère, horaire de livraison…">{{ old('message') }}</textarea>
-                            @error('message') <span class="form-error">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
 
-                    @if ($onlinePaymentAvailable)
                         <label class="checkbox-row" for="terms">
                             <input type="checkbox" id="terms" name="terms" value="1" @checked(old('terms'))>
                             <span>
@@ -230,44 +224,31 @@
                             </span>
                         </label>
                         @error('terms') <span class="form-error">{{ $message }}</span> @enderror
-                    @endif
 
-                    <label class="checkbox-row" for="consent">
-                        <input type="checkbox" id="consent" name="consent" value="1" required @checked(old('consent'))>
-                        <span>J’accepte d’être contacté(e) par téléphone, WhatsApp ou e-mail au sujet de cette demande. L’envoi d’une simple demande est gratuit et ne déclenche aucun paiement.</span>
-                    </label>
-                    @error('consent') <span class="form-error">{{ $message }}</span> @enderror
+                        <label class="checkbox-row" for="consent">
+                            <input type="checkbox" id="consent" name="consent" value="1" required @checked(old('consent'))>
+                            <span>J’accepte d’être contacté(e) par téléphone ou e-mail au sujet de cette commande.</span>
+                        </label>
+                        @error('consent') <span class="form-error">{{ $message }}</span> @enderror
 
-                    <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;" aria-hidden="true">
+                        <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;" aria-hidden="true">
 
-                    <div class="buy-box__actions">
-                        @if ($onlinePaymentAvailable)
-                            <button class="btn btn--outline btn--lg" type="submit" name="payment_method" value="request">
-                                Envoyer la demande
-                            </button>
+                        <div class="buy-box__actions">
                             <button class="btn btn--primary btn--lg" type="submit" name="payment_method" value="online">
                                 Payer en ligne
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/></svg>
                             </button>
-                        @else
-                            <button class="btn btn--primary btn--lg" type="submit" name="payment_method" value="request">
-                                Envoyer la demande
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                            </button>
-                        @endif
-                        <a
-                            class="btn btn--whatsapp btn--lg"
-                            data-wa-link
-                            data-wa-base="https://wa.me/{{ $whatsappNumber }}"
-                            data-wa-template="Bonjour Vert Distribution,&#10;&#10;Je souhaite commander le produit Diabliss.&#10;&#10;Produit : {{ $product->name }} ({{ $product->net_weight_label }})&#10;Quantité : {quantity}&#10;Commune : {commune}&#10;&#10;Merci de me confirmer le prix et les modalités de livraison."
-                            href="https://wa.me/{{ $whatsappNumber }}"
-                            target="_blank"
-                            rel="noopener"
-                        >
-                            Commander sur WhatsApp
-                        </a>
+                        </div>
+                    </form>
+                @else
+                    <div class="alert alert--info" role="status" style="margin-top:1rem;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+                        <span>Le paiement en ligne n’est pas disponible pour ce format pour le moment. Contactez-nous pour connaître les modalités de commande.</span>
                     </div>
-                </form>
+                    <div class="buy-box__actions" style="margin-top:1rem;">
+                        <a class="btn btn--outline btn--lg" href="{{ route('contact') }}">Nous contacter</a>
+                    </div>
+                @endif
             </div>
         </div>
     </div>

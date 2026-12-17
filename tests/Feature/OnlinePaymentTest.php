@@ -97,7 +97,10 @@ class OnlinePaymentTest extends TestCase
         $this->get('/produits/diabliss-500g')
             ->assertOk()
             ->assertDontSee('Payer en ligne')
-            ->assertDontSee('data-pay-total', false);
+            ->assertDontSee('data-pay-total', false)
+            ->assertDontSee('Envoyer la demande')
+            ->assertDontSee('Commander sur WhatsApp')
+            ->assertSee('Le paiement en ligne n’est pas disponible pour ce format pour le moment.');
 
         $this->from('/produits/diabliss-500g')
             ->post('/commandes', $this->onlinePayload($product))
@@ -155,6 +158,10 @@ class OnlinePaymentTest extends TestCase
         $response->assertSee('name="payment_method" value="online"', false);
         $response->assertSee('data-pay-total', false);
         $response->assertSee(route('legal.terms'), false);
+        $response->assertDontSee('Envoyer la demande');
+        $response->assertDontSee('Commander sur WhatsApp');
+        $response->assertDontSee('name="payment_method" value="request"', false);
+        $response->assertDontSee('data-wa-link', false);
 
         $this->get('/produits/diabliss-500g?quantity=1')
             ->assertOk()
@@ -276,7 +283,8 @@ class OnlinePaymentTest extends TestCase
         $received = $this->get(route('orders.received', ['reference' => $lead->reference]));
         $received->assertOk();
         $received->assertSee('Le paiement en ligne n’a pas pu être initié');
-        $received->assertSee('https://wa.me/2250777057015', false);
+        $received->assertDontSee('https://wa.me/', false);
+        $received->assertDontSee('WhatsApp');
         $received->assertDontSee('sk_test_fake_key');
     }
 
@@ -382,6 +390,8 @@ class OnlinePaymentTest extends TestCase
         $response->assertSee('27 000 XOF');
         $response->assertSee('noindex', false);
         $response->assertSee('Votre commande n’est pas encore expédiée');
+        $response->assertSee('Confirmer la livraison via WhatsApp');
+        $response->assertSee('https://wa.me/', false);
 
         $payment->refresh();
         $lead->refresh();
@@ -536,6 +546,8 @@ class OnlinePaymentTest extends TestCase
         $response->assertSee('Paiement en attente de confirmation');
         $response->assertSee('Reprendre le paiement');
         $response->assertSee('https://sandbox-checkout.saspay.me/checkout/abc', false);
+        $response->assertDontSee('https://wa.me/', false);
+        $response->assertDontSee('WhatsApp');
 
         $payment->refresh();
         $this->assertSame(Payment::STATUS_PENDING, $payment->status);
@@ -643,7 +655,9 @@ class OnlinePaymentTest extends TestCase
         $this->get($returnUrl)
             ->assertOk()
             ->assertSee('Session de paiement expirée')
-            ->assertSee('Réessayer le paiement');
+            ->assertSee('Réessayer le paiement')
+            ->assertDontSee('https://wa.me/', false)
+            ->assertDontSee('WhatsApp');
 
         $this->assertSame(Payment::STATUS_EXPIRED, $payment->fresh()->status);
         $this->assertNotNull($payment->fresh()->failed_at);

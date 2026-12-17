@@ -132,9 +132,7 @@
                         </a>
                     @endif
                     <a class="btn btn--outline btn--lg" href="{{ $returnUrl }}">Vérifier maintenant</a>
-                    <a class="btn btn--whatsapp btn--lg" href="{{ $whatsappLink }}" target="_blank" rel="noopener">
-                        WhatsApp
-                    </a>
+                    <a class="btn btn--outline btn--lg" href="{{ route('contact') }}">Nous contacter</a>
                 </div>
 
                 @push('scripts')
@@ -152,9 +150,10 @@
                 </div>
 
                 <p class="body-copy" style="margin-top:1rem;">
-                    Vous pouvez relancer un paiement en ligne sécurisé via SasPay, ou finaliser votre commande avec un
-                    conseiller par WhatsApp. Si un montant a été débité alors que le paiement est indiqué comme échoué,
-                    contactez-nous en précisant la référence <strong>{{ $payment->order_reference }}</strong>.
+                    Vous pouvez relancer un paiement en ligne sécurisé via SasPay. Si un montant a été débité alors
+                    que le paiement est indiqué comme échoué, contactez-nous via le
+                    <a href="{{ route('contact') }}">formulaire de contact</a> en précisant la référence
+                    <strong>{{ $payment->order_reference }}</strong>.
                 </p>
 
                 <form method="POST" action="{{ route('payments.retry', ['reference' => $payment->order_reference]) }}" style="margin-top:1.2rem;">
@@ -165,9 +164,6 @@
                             Réessayer le paiement
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.6L4 16M4 20v-4h4"/></svg>
                         </button>
-                        <a class="btn btn--whatsapp btn--lg" href="{{ $whatsappLink }}" target="_blank" rel="noopener">
-                            Finaliser via WhatsApp
-                        </a>
                         <a class="btn btn--outline btn--lg" href="{{ route('products.index') }}">Retour aux produits</a>
                     </div>
                 </form>

@@ -121,7 +121,7 @@
                 <p>Écrivez-nous : nous répondons aux questions sur les quantités, les formats et la livraison.</p>
             </div>
             <div class="cta-band__actions">
-                <a class="btn btn--whatsapp btn--lg" href="{{ \App\Models\SiteSetting::whatsappLink('Bonjour Vert Distribution, j’ai une question sur l’utilisation de Diabliss.') }}" target="_blank" rel="noopener">Écrire sur WhatsApp</a>
+                <a class="btn btn--white btn--lg" href="{{ route('contact') }}">Nous contacter</a>
                 <a class="btn btn--white btn--lg" href="{{ route('recipes.index') }}">Voir les recettes</a>
             </div>
         </div>

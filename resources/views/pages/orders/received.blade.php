@@ -41,12 +41,8 @@
                 </ol>
 
                 <div class="buy-box__actions" style="margin-top:1.4rem;">
-                    @if ($whatsappLink)
-                        <a class="btn btn--whatsapp btn--lg" href="{{ $whatsappLink }}" target="_blank" rel="noopener">
-                            Accélérer via WhatsApp
-                        </a>
-                    @endif
                     <a class="btn btn--outline btn--lg" href="{{ route('products.index') }}">Retour aux produits</a>
+                    <a class="btn btn--outline btn--lg" href="{{ route('contact') }}">Nous contacter</a>
                 </div>
             </div>
         @else

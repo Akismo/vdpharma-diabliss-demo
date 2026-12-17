@@ -47,7 +47,7 @@ class OrderLeadController extends Controller
 
         if ($isOnline && ! $payments->onlinePaymentAvailableFor($product)) {
             throw ValidationException::withMessages([
-                'payment_method' => 'Le paiement en ligne n’est pas disponible pour ce produit pour le moment. Vous pouvez envoyer une demande de commande ou commander via WhatsApp.',
+                'payment_method' => 'Le paiement en ligne n’est pas disponible pour ce produit pour le moment. Vous pouvez nous contacter via le formulaire de contact.',
             ]);
         }
 
@@ -82,7 +82,7 @@ class OrderLeadController extends Controller
                 .'E-mail : '.($lead->email ?: '—')."\n"
                 .'Commune : '.($lead->commune ?: '—')."\n"
                 .'Message : '.($lead->message ?: '—')."\n\n"
-                .'La commande doit être confirmée par téléphone ou WhatsApp.',
+                .'La commande doit être confirmée par un conseiller (téléphone ou e-mail).',
                 fn ($message) => $message
                     ->to(SiteSetting::get('admin_notification_email', config('vdpharma.company.email')))
                     ->subject('[VD Pharma] Demande de commande '.$lead->reference)
@@ -99,27 +99,16 @@ class OrderLeadController extends Controller
                 return redirect()->away($payment->checkout_url);
             }
 
-            $whatsappMessage = $product->whatsappMessage($lead->quantity, $lead->commune);
-            $whatsappMessage .= "\n\nRéférence de la demande : ".$lead->reference;
-            $whatsappMessage .= "\nNom : ".$lead->customer_name;
-            $whatsappMessage .= "\nPaiement en ligne indisponible : je souhaite finaliser ma commande.";
-
             return redirect()
                 ->route('orders.received', ['reference' => $lead->reference])
                 ->with('order_reference', $lead->reference)
-                ->with('order_whatsapp', SiteSetting::whatsappLink($whatsappMessage))
                 ->with('order_product', $product->name.' — '.$product->net_weight_label)
-                ->with('payment_error', 'Le paiement en ligne n’a pas pu être initié. Votre demande a bien été enregistrée : vous pouvez finaliser la commande via WhatsApp ou attendre qu’un conseiller vous contacte.');
+                ->with('payment_error', 'Le paiement en ligne n’a pas pu être initié. Votre demande a bien été enregistrée : un conseiller vous contacte pour finaliser la commande.');
         }
-
-        $whatsappMessage = $product->whatsappMessage($lead->quantity, $lead->commune);
-        $whatsappMessage .= "\n\nRéférence de la demande : ".$lead->reference;
-        $whatsappMessage .= "\nNom : ".$lead->customer_name;
 
         return redirect()
             ->route('orders.received', ['reference' => $lead->reference])
             ->with('order_reference', $lead->reference)
-            ->with('order_whatsapp', SiteSetting::whatsappLink($whatsappMessage))
             ->with('order_product', $product->name.' — '.$product->net_weight_label);
     }
 
@@ -127,7 +116,6 @@ class OrderLeadController extends Controller
     {
         return view('pages.orders.received', [
             'reference' => session('order_reference'),
-            'whatsappLink' => session('order_whatsapp'),
             'productLabel' => session('order_product'),
             'paymentError' => session('payment_error'),
         ]);

@@ -21,7 +21,7 @@ class PageSeeder extends Seeder
 <p>Vert Distribution SARL.U est une société de distribution basée à Cocody Riviera Attoban, à Abidjan. Nous assurons la distribution de Diabliss en Côte d’Ivoire et accompagnons les personnes qui souhaitent découvrir ce produit alimentaire.</p>
 
 <h2>Une distribution de proximité</h2>
-<p>Notre rôle est simple : rendre Diabliss disponible à Abidjan, informer clairement sur ce que contient le produit et répondre aux questions avant l’achat. Chaque demande est traitée par un conseiller, par WhatsApp ou par téléphone, afin de confirmer la disponibilité, le prix et les modalités de livraison.</p>
+<p>Notre rôle est simple : rendre Diabliss disponible à Abidjan, informer clairement sur ce que contient le produit et répondre aux questions avant l’achat. Chaque demande est traitée par un conseiller, par téléphone ou par e-mail, afin de confirmer la disponibilité, le prix et les modalités de livraison.</p>
 
 <h2>Une communication factuelle</h2>
 <p>Nous publions uniquement les informations vérifiées sur les emballages fournis : composition, poids net, valeurs nutritionnelles du format 500 g et provenance. Lorsqu’une information n’est pas disponible, nous l’indiquons plutôt que de la compléter par une estimation.</p>
@@ -116,7 +116,7 @@ HTML,
 <p>Les conditions générales de vente définitives doivent être validées par Vert Distribution SARL.U avant publication. Les principes ci-dessous décrivent le fonctionnement actuel des commandes.</p>
 
 <h2>Commande</h2>
-<p>Une demande envoyée par WhatsApp ou par le formulaire est une demande de contact : elle n’est confirmée qu’après échange avec un conseiller, qui valide le produit, la quantité, le prix et les modalités de livraison.</p>
+<p>Une demande envoyée via le formulaire de contact est une demande de contact : elle n’est confirmée qu’après échange avec un conseiller, qui valide le produit, la quantité, le prix et les modalités de livraison.</p>
 
 <h2>Paiement en ligne via SasPay (lorsque l’option est proposée)</h2>
 <p>Lorsque le paiement en ligne est proposé sur la fiche produit, le règlement s’effectue sur la page de paiement sécurisée de notre prestataire SasPay (Mobile Money ou carte bancaire, selon les moyens proposés sur cette page). Le montant à régler est affiché avant la redirection vers SasPay. Aucune donnée bancaire n’est saisie sur ce site.</p>

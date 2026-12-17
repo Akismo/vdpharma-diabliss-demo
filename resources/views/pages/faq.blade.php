@@ -69,7 +69,6 @@
                 <p>Écrivez directement à notre équipe : nous répondons aux questions produit comme aux demandes de commande.</p>
             </div>
             <div class="cta-band__actions">
-                <a class="btn btn--whatsapp btn--lg" href="{{ \App\Models\SiteSetting::whatsappLink('Bonjour Vert Distribution, j’ai une question qui n’est pas dans la FAQ.') }}" target="_blank" rel="noopener">WhatsApp</a>
                 <a class="btn btn--white btn--lg" href="{{ route('contact') }}">Formulaire de contact</a>
             </div>
         </div>

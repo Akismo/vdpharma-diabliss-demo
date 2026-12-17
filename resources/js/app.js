@@ -110,7 +110,7 @@ const formatXof = (value) =>
 
 const updateOnlinePaymentTotal = (input) => {
     if (!input || !input.matches('[data-pay-quantity]')) return;
-    const root = input.closest('[data-wa-root]') || document;
+    const root = input.closest('.buy-box') || document;
     const target = root.querySelector('[data-pay-total]');
     if (!target) return;
 
@@ -138,40 +138,6 @@ document.querySelectorAll('[data-quantity]').forEach((widget) => {
     input.addEventListener('input', () => updateOnlinePaymentTotal(input));
     input.addEventListener('change', () => updateOnlinePaymentTotal(input));
     updateOnlinePaymentTotal(input);
-});
-
-/* Lien WhatsApp : construit le message depuis les champs du bloc ------------- */
-const buildWhatsAppLink = (root) => {
-    const link = root.querySelector('[data-wa-link]');
-    if (!link) return;
-
-    const base = link.dataset.waBase;
-    const pattern = link.dataset.waTemplate;
-    if (!base || !pattern) return;
-
-    const values = {};
-    root.querySelectorAll('[data-wa-field]').forEach((field) => {
-        values[field.dataset.waField] = field.value.trim();
-    });
-
-    const message = pattern.replace(/\{(\w+)\}/g, (match, key) => {
-        const value = values[key];
-        return value ? value : '';
-    })
-        // Supprime les lignes laissées vides (ex. « Commune : » sans valeur).
-        .replace(/^[^\n:]+:[ \t]*$/gm, '')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
-
-    link.href = `${base}?text=${encodeURIComponent(message)}`;
-};
-
-document.querySelectorAll('[data-wa-root]').forEach((root) => {
-    buildWhatsAppLink(root);
-    root.querySelectorAll('[data-wa-field]').forEach((field) => {
-        field.addEventListener('input', () => buildWhatsAppLink(root));
-        field.addEventListener('change', () => buildWhatsAppLink(root));
-    });
 });
 
 /* Année courante ------------------------------------------------------------ */

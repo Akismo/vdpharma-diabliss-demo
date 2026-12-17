@@ -36,11 +36,7 @@ class PaymentController extends Controller
             ? $product->name.' × '.$lead->quantity
             : (string) $payment->description;
 
-        $whatsappMessage = match ($payment->status) {
-            Payment::STATUS_PAID => "Bonjour Vert Distribution,\n\nJ’ai réglé en ligne ma commande {$payment->order_reference} ({$productLabel}) d’un montant de {$payment->formatted_amount}.\nMerci de me confirmer les modalités de livraison.",
-            Payment::STATUS_PENDING => "Bonjour Vert Distribution,\n\nJe souhaite vérifier le statut de mon paiement en ligne pour la commande {$payment->order_reference} ({$productLabel}).",
-            default => "Bonjour Vert Distribution,\n\nMon paiement en ligne pour la commande {$payment->order_reference} ({$productLabel}) n’a pas abouti. Merci de m’aider à finaliser ma commande.",
-        };
+        $whatsappMessage = "Bonjour Vert Distribution,\n\nJ’ai réglé en ligne ma commande {$payment->order_reference} ({$productLabel}) d’un montant de {$payment->formatted_amount}.\nMerci de me confirmer les modalités de livraison.";
 
         return view('pages.payments.return', [
             'payment' => $payment,
@@ -51,7 +47,7 @@ class PaymentController extends Controller
                 'reference' => $payment->order_reference,
                 'token' => $payment->public_token,
             ]),
-            'whatsappLink' => SiteSetting::whatsappLink($whatsappMessage),
+            'whatsappLink' => $payment->isPaid() ? SiteSetting::whatsappLink($whatsappMessage) : null,
             'paymentError' => session('payment_error'),
         ]);
     }
@@ -86,7 +82,7 @@ class PaymentController extends Controller
         if (! $lead || ! $product || ! $payments->onlinePaymentAvailableFor($product)) {
             return redirect($returnUrl)->with(
                 'payment_error',
-                'Le paiement en ligne n’est pas disponible pour cette commande pour le moment. Vous pouvez finaliser votre commande via WhatsApp.'
+                'Le paiement en ligne n’est pas disponible pour cette commande pour le moment. Vous pouvez nous contacter via le formulaire de contact.'
             );
         }
 
@@ -98,7 +94,7 @@ class PaymentController extends Controller
 
         return redirect($returnUrl)->with(
             'payment_error',
-            'Le paiement en ligne n’a pas pu être initié. Vous pouvez réessayer dans quelques instants ou finaliser votre commande via WhatsApp.'
+            'Le paiement en ligne n’a pas pu être initié. Vous pouvez réessayer dans quelques instants ou nous contacter via le formulaire de contact.'
         );
     }
 

@@ -57,7 +57,8 @@ class OrderLeadTest extends TestCase
         $received->assertOk();
         $received->assertSee('La commande n’est pas encore confirmée');
         $received->assertSee($lead->reference);
-        $received->assertSee('https://wa.me/2250777057015', false);
+        $received->assertDontSee('https://wa.me/', false);
+        $received->assertDontSee('WhatsApp');
     }
 
     public function test_consent_is_required(): void
@@ -100,15 +101,17 @@ class OrderLeadTest extends TestCase
         $this->assertDatabaseCount('order_leads', 0);
     }
 
-    public function test_whatsapp_link_uses_configured_order_number_and_product(): void
+    public function test_received_page_and_session_do_not_expose_whatsapp_before_payment(): void
     {
-        $this->post('/commandes', $this->validPayload());
+        $response = $this->post('/commandes', $this->validPayload());
+
+        $response->assertSessionMissing('order_whatsapp');
 
         $lead = OrderLead::query()->firstOrFail();
-        $url = session('order_whatsapp');
 
-        $this->assertStringStartsWith('https://wa.me/2250777057015?text=', $url);
-        $this->assertStringContainsString(rawurlencode('Diabliss 500 g'), $url);
-        $this->assertStringContainsString(rawurlencode($lead->reference), $url);
+        $this->get(route('orders.received', ['reference' => $lead->reference]))
+            ->assertOk()
+            ->assertDontSee('https://wa.me/', false)
+            ->assertDontSee('WhatsApp');
     }
 }

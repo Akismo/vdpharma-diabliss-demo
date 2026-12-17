@@ -2,7 +2,7 @@
 
 @section('title', 'Diabliss à Abidjan — sucre de canne aux extraits de plantes | VD Pharma')
 
-@section('description', 'Diabliss, sucre de canne aux extraits de plantes, distribué à Abidjan par Vert Distribution SARL.U. Formats 500 g et 200 g, composition vérifiée, commande par WhatsApp.')
+@section('description', 'Diabliss, sucre de canne aux extraits de plantes, distribué à Abidjan par Vert Distribution SARL.U. Formats 500 g et 200 g, composition vérifiée, paiement en ligne sécurisé via SasPay.')
 
 @section('schema')
 {!! json_encode([
@@ -44,10 +44,6 @@
                 <a class="btn btn--primary btn--lg" href="{{ route('products.index') }}">
                     Découvrir les formats
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                </a>
-                <a class="btn btn--whatsapp btn--lg" href="{{ \App\Models\SiteSetting::whatsappLink('Bonjour Vert Distribution, je souhaite commander Diabliss. Pouvez-vous me confirmer le prix et la disponibilité ?') }}" target="_blank" rel="noopener">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15L2 22l5.14-1.5A9.9 9.9 0 1 0 12.04 2Zm5.8 14.1c-.25.7-1.4 1.3-2 1.35-.55.05-1.2.1-3.45-.85-2.7-1.15-4.4-3.95-4.55-4.15-.15-.2-1.1-1.5-1.1-2.85s.7-2 .95-2.3c.25-.3.55-.35.75-.35h.55c.15 0 .4-.05.6.45.25.6.85 2.05.9 2.2.05.15.1.3 0 .5-.1.2-.15.3-.3.5-.15.2-.3.4-.45.55-.15.15-.3.3-.15.6.15.3.7 1.15 1.5 1.85 1.05.9 1.9 1.2 2.2 1.35.3.15.45.1.6-.05.15-.15.7-.8.9-1.1.2-.3.4-.25.65-.15.25.1 1.7.8 2 .95.3.15.5.2.55.3.05.1.05.6-.2 1.3Z"/></svg>
-                    Commander sur WhatsApp
                 </a>
             </div>
             <div class="hero__trust">
@@ -376,15 +372,11 @@
             <div class="cta-band__copy">
                 <h2 class="h2">Une question avant de commander ?</h2>
                 <p>
-                    Écrivez-nous sur WhatsApp : un conseiller confirme la disponibilité, le prix
-                    et les modalités de livraison. Lorsque le prix est confirmé, le paiement en ligne
-                    via SasPay est aussi proposé sur la fiche produit.
+                    Contactez-nous : un conseiller confirme la disponibilité, le prix et les modalités
+                    de livraison. Le paiement en ligne sécurisé via SasPay est proposé sur la fiche produit.
                 </p>
             </div>
             <div class="cta-band__actions">
-                <a class="btn btn--whatsapp btn--lg" href="{{ \App\Models\SiteSetting::whatsappLink('Bonjour Vert Distribution, je souhaite commander Diabliss. Pouvez-vous me confirmer le prix et la disponibilité ?') }}" target="_blank" rel="noopener">
-                    Commander sur WhatsApp
-                </a>
                 <a class="btn btn--ghost-light btn--lg" href="{{ route('contact') }}">Nous écrire</a>
             </div>
         </div>

@@ -74,7 +74,6 @@
     </main>
 
     @include('partials.footer')
-    @include('partials.whatsapp-float')
 
     @stack('scripts')
 </body>

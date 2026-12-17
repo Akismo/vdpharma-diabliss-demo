@@ -52,7 +52,7 @@
             <div class="footer__contact-col">
                 <h2 class="footer__title">Commandes</h2>
                 <div class="footer__contact">
-                    <span><strong>WhatsApp</strong><br><a href="{{ \App\Models\SiteSetting::whatsappLink('Bonjour Vert Distribution, je souhaite commander Diabliss.') }}" target="_blank" rel="noopener">{{ $orderPhone }}</a></span>
+                    <span><strong>Téléphone commandes</strong><br><a href="{{ \App\Models\SiteSetting::phoneLink($orderPhone) }}">{{ $orderPhone }}</a></span>
                     <span><strong>Accueil</strong><br><a href="{{ \App\Models\SiteSetting::phoneLink($contactPhone) }}">{{ $contactPhone }}</a></span>
                     <span><strong>E-mail</strong><br><a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a></span>
                     <span><strong>Adresse</strong><br>{{ $companyAddress }}</span>

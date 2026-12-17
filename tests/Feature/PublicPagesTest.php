@@ -96,4 +96,26 @@ class PublicPagesTest extends TestCase
     {
         $this->get('/produits/inexistant')->assertNotFound();
     }
+
+    public function test_envoyer_la_demande_and_commander_sur_whatsapp_buttons_are_removed_from_public_pages(): void
+    {
+        foreach (['/', '/produits', '/produits/diabliss-500g', '/produits/diabliss-200g', '/contact'] as $uri) {
+            $response = $this->get($uri);
+
+            $response->assertOk();
+            $response->assertDontSee('Envoyer la demande');
+            $response->assertDontSee('Commander sur WhatsApp');
+        }
+    }
+
+    public function test_public_pages_do_not_offer_whatsapp_contact_before_payment(): void
+    {
+        foreach (['/', '/produits', '/produits/diabliss-500g', '/produits/diabliss-200g', '/composition', '/utilisation', '/a-propos', '/faq', '/contact'] as $uri) {
+            $response = $this->get($uri);
+
+            $response->assertOk();
+            $response->assertDontSee('https://wa.me/', false);
+            $response->assertDontSee('WhatsApp');
+        }
+    }
 }

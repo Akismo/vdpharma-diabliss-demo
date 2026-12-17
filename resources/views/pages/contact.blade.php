@@ -2,7 +2,7 @@
 
 @section('title', 'Contact — commandes Diabliss à Abidjan | VD Pharma')
 
-@section('description', 'Contactez Vert Distribution SARL.U pour commander Diabliss à Abidjan : WhatsApp +225 07 77 05 70 15, téléphone +225 07 99 10 76 43, e-mail.')
+@section('description', 'Contactez Vert Distribution SARL.U pour commander Diabliss à Abidjan : formulaire de contact, téléphone +225 07 99 10 76 43, e-mail.')
 
 @section('content')
 <section class="page-hero">
@@ -16,8 +16,8 @@
             <span class="eyebrow">Contact</span>
             <h1 class="h1">Parlons de votre commande</h1>
             <p class="lead">
-                Pour commander, vérifier la disponibilité ou poser une question, WhatsApp reste
-                le canal le plus rapide. Le formulaire fonctionne aussi, nous répondons ensuite.
+                Pour commander, vérifier la disponibilité ou poser une question, utilisez le formulaire
+                ci-contre ou appelez-nous : nous vous répondons rapidement.
             </p>
         </div>
     </div>
@@ -106,9 +106,9 @@
                 </div>
                 <div class="contact-line">
                     <span class="contact-line__icon">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15L2 22l5.14-1.5A9.9 9.9 0 1 0 12.04 2Zm5.8 14.1c-.25.7-1.4 1.3-2 1.35-.55.05-1.2.1-3.45-.85-2.7-1.15-4.4-3.95-4.55-4.15-.15-.2-1.1-1.5-1.1-2.85s.7-2 .95-2.3c.25-.3.55-.35.75-.35h.55c.15 0 .4-.05.6.45.25.6.85 2.05.9 2.2.05.15.1.3 0 .5-.1.2-.15.3-.3.5-.15.2-.3.4-.45.55-.15.15-.3.3-.15.6.15.3.7 1.15 1.5 1.85 1.05.9 1.9 1.2 2.2 1.35.3.15.45.1.6-.05.15-.15.7-.8.9-1.1.2-.3.4-.25.65-.15.25.1 1.7.8 2 .95.3.15.5.2.55.3.05.1.05.6-.2 1.3Z"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 3h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5L16 12l4 1.5v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4.5 5.2 2 2 0 0 1 6.5 3Z"/></svg>
                     </span>
-                    <div><strong>WhatsApp commandes</strong><br><a href="{{ \App\Models\SiteSetting::whatsappLink('Bonjour Vert Distribution, je souhaite commander Diabliss.') }}" target="_blank" rel="noopener">{{ $orderPhone }}</a></div>
+                    <div><strong>Téléphone commandes</strong><br><a href="{{ \App\Models\SiteSetting::phoneLink($orderPhone) }}">{{ $orderPhone }}</a></div>
                 </div>
                 <div class="contact-line">
                     <span class="contact-line__icon">

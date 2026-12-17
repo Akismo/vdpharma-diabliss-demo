@@ -2,7 +2,7 @@
 
 @section('title', 'Produits Diabliss — formats 500 g et 200 g | VD Pharma Abidjan')
 
-@section('description', 'Comparez les deux formats Diabliss distribués à Abidjan : sachet refermable de 500 g et boîte de 40 sachets de 5 g. Composition, nutrition et commande par WhatsApp.')
+@section('description', 'Comparez les deux formats Diabliss distribués à Abidjan : sachet refermable de 500 g et boîte de 40 sachets de 5 g. Composition, nutrition et paiement en ligne sécurisé via SasPay.')
 
 @section('schema')
 {!! json_encode([

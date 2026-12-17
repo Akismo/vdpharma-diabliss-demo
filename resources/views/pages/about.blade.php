@@ -27,7 +27,7 @@
                 {!! $page->body !!}
             @else
                 <p>Vert Distribution SARL.U est une société de distribution basée à Cocody Riviera Attoban, à Abidjan. Nous distribuons Diabliss en Côte d’Ivoire et accompagnons les personnes qui souhaitent découvrir ce produit alimentaire.</p>
-                <p>Chaque demande est traitée par un conseiller, par WhatsApp ou par téléphone, afin de confirmer la disponibilité, le prix et les modalités de livraison.</p>
+                <p>Chaque demande est traitée par un conseiller, par téléphone ou par e-mail, afin de confirmer la disponibilité, le prix et les modalités de livraison.</p>
             @endif
         </div>
 
